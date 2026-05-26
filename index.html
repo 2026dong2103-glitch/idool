@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아이돌 비주얼 소울메이트 분석기 (v3.1)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700;900&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f8fafc; }
+        .gradient-bg { background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%); }
+        .card-transition { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-transition:active { transform: scale(0.95); }
+        .visual-frame { background: #ffffff; border-radius: 1.5rem; overflow: hidden; position: relative; border: 1px solid #e2e8f0; }
+        .image-hint-box { min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(to bottom, #ffffff, #f8fafc); }
+        .progress-bar-glow { box-shadow: 0 0 15px rgba(168, 85, 247, 0.4); }
+        .stat-bar { height: 6px; border-radius: 3px; background: #e2e8f0; overflow: hidden; }
+        .stat-fill { height: 100%; transition: width 1s ease-out; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+    <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col p-6">
+        <!-- 메인 화면 -->
+        <div id="start-screen" class="flex-grow flex flex-col items-center justify-center text-center space-y-8">
+            <div class="relative">
+                <div class="w-32 h-32 gradient-bg rounded-[2.5rem] flex items-center justify-center shadow-2xl rotate-6 animate-pulse">
+                    <i class="fas fa-fingerprint text-6xl text-white"></i>
+                </div>
+                <div class="absolute -bottom-2 -right-2 bg-white p-2 rounded-full shadow-lg">
+                    <i class="fas fa-search text-indigo-500"></i>
+                </div>
+            </div>
+            <div class="space-y-3">
+                <h1 class="text-3xl font-black text-slate-900 tracking-tighter sm:text-4xl">초정밀 비주얼 분석</h1>
+                <p class="text-indigo-600 font-bold text-sm tracking-[0.2em] uppercase">Visual DNA Matching v3.1</p>
+            </div>
+            <p class="text-slate-500 font-medium text-sm leading-relaxed bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                무려 <span class="text-indigo-600 font-bold">25단계의 현미경 비주얼 질문</span>과<br>
+                국내 최정상급 걸그룹 멤버 24명의 데이터를 통해<br>
+                중복 없는 진짜 당신의 비주얼 소울메이트를 분석합니다.
+            </p>
+            <button onclick="startQuiz()" class="w-full py-5 gradient-bg text-white rounded-[2rem] font-black text-xl shadow-xl hover:scale-[1.02] transition-all">
+                정밀 분석 시작
+            </button>
+        </div>
+
+        <!-- 퀴즈 화면 -->
+        <div id="quiz-screen" class="hidden flex-grow flex flex-col">
+            <div class="mb-8 pt-4">
+                <div class="flex justify-between items-end mb-3">
+                    <div>
+                        <p id="progress-text" class="text-xs font-black text-indigo-500 mb-1 tracking-widest">DNA MAPPING...</p>
+                        <h4 class="text-slate-400 text-[9px] font-mono">25 STEPS MULTI-DIMENSIONAL SCANNING</h4>
+                    </div>
+                    <span id="progress-percent" class="text-3xl font-black text-slate-900 italic">0%</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="gradient-bg h-full rounded-full transition-all duration-500 progress-bar-glow" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <h2 id="question-text" class="text-xl font-black text-slate-900 mb-8 leading-snug">질문 내용</h2>
+
+            <div id="options-container" class="space-y-6 flex-grow">
+                <!-- 옵션들이 여기 들어감 -->
+            </div>
+        </div>
+
+        <!-- 결과 화면 -->
+        <div id="result-screen" class="hidden flex-grow flex flex-col items-center py-4">
+            <div class="w-full text-center mb-8">
+                <div class="inline-block px-4 py-1.5 bg-slate-900 text-white text-[10px] font-black rounded-lg tracking-widest uppercase mb-4">Perfect Match Found</div>
+                <h3 class="text-2xl font-black text-slate-900">당신의 비주얼 소울메이트</h3>
+            </div>
+            
+            <!-- 카드 이미지 -->
+            <div class="relative mb-10 w-full group">
+                <div id="result-image-container" class="w-full h-80 rounded-[3rem] bg-white shadow-[0_35px_60px_-15px_rgba(0,0,0,0.1)] border-[12px] border-white flex items-center justify-center overflow-hidden">
+                    <div class="text-center p-8 bg-gradient-to-br from-indigo-50 via-white to-pink-50 w-full h-full flex flex-col justify-center items-center">
+                        <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mb-4">
+                            <i id="result-icon" class="fas fa-star text-4xl text-indigo-400"></i>
+                        </div>
+                        <p id="image-placeholder-text" class="text-base font-black text-slate-800 leading-tight mb-2"></p>
+                        <div class="h-1 w-12 bg-gradient-to-r from-indigo-500 to-pink-500 rounded-full mb-4"></div>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-[0.3em]">Signature Visual</p>
+                    </div>
+                </div>
+                <div id="result-tag-badge" class="absolute -bottom-5 left-1/2 -translate-x-1/2 gradient-bg text-white px-8 py-2.5 rounded-2xl shadow-2xl text-sm font-black italic">
+                    @GROUP
+                </div>
+            </div>
+
+            <h2 id="result-member-pick" class="text-5xl font-black text-slate-900 mb-6 tracking-tighter">멤버 이름</h2>
+            
+            <!-- 취향 분석 그래프 -->
+            <div class="w-full bg-white rounded-[2.5rem] p-8 shadow-sm border border-slate-100 mb-8">
+                <h4 class="font-black text-slate-900 mb-6 text-sm flex items-center">
+                    <i class="fas fa-chart-pie mr-2 text-indigo-500"></i>
+                    당신의 비주얼 취향 분포 (정밀 스캔 결과)
+                </h4>
+                <div id="stat-container" class="space-y-4">
+                    <!-- 스탯 바가 여기 생성됨 -->
+                </div>
+            </div>
+
+            <!-- 분석 리포트 -->
+            <div class="bg-slate-900 text-white p-8 rounded-[2.5rem] shadow-2xl text-left w-full mb-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-6 opacity-10">
+                    <i class="fas fa-fingerprint text-6xl"></i>
+                </div>
+                <h4 class="font-black text-indigo-400 mb-4 text-xs tracking-widest uppercase">Expert Analysis</h4>
+                <p id="result-member-reason" class="text-slate-200 text-base font-medium leading-relaxed mb-6"></p>
+                <div id="result-tags" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- 비슷한 분위기 추천 3인 섹션 -->
+            <div class="w-full bg-white rounded-[2.5rem] p-8 shadow-sm border border-slate-100 mb-8">
+                <h4 class="font-black text-slate-900 mb-6 text-sm flex items-center">
+                    <i class="fas fa-users mr-2 text-indigo-500"></i>
+                    당신의 취향 레이더에 걸린 다른 멤버 3선
+                </h4>
+                <div id="similar-idols-container" class="space-y-3">
+                    <!-- 다른 3명 동적 생성 -->
+                </div>
+            </div>
+
+            <div class="w-full grid grid-cols-2 gap-4 mb-10">
+                <button onclick="resetQuiz()" class="py-5 bg-slate-100 text-slate-400 rounded-[2rem] font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all">Restart</button>
+                <button onclick="shareResult()" class="py-5 gradient-bg text-white rounded-[2rem] font-black text-lg shadow-lg">Save Result</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 로딩화면 -->
+    <div id="loading-overlay" class="fixed inset-0 bg-slate-50 hidden items-center justify-center z-50">
+        <div class="flex flex-col items-center">
+            <div class="w-32 h-32 relative mb-10">
+                <div class="absolute inset-0 border-[12px] border-slate-200 rounded-full"></div>
+                <div class="absolute inset-0 border-[12px] border-indigo-500 rounded-full border-t-transparent animate-spin"></div>
+            </div>
+            <p id="loading-text" class="font-black text-slate-900 text-2xl tracking-tighter animate-pulse">25차원 데이터 분석 중...</p>
+        </div>
+    </div>
+
+    <script>
+        // 대폭 정밀화 및 확장된 24명의 비주얼 데이터베이스 (이모지 및 점수 최적화)
+        const idols = [
+            // NewJeans
+            { id: "nj_mj", group: "NewJeans", name: "민지", emoji: "🐰", tags: ["청초함", "정갈함", "클래식"], scores: { luxury: 15, youth: 95, chic: 20, fancy: 5, clear: 100, cat: 5, puppy: 95 }, reason: "꾸밈없는 청량감과 고전적인 미인도가 매혹적입니다. 정갈하고 깨끗하며 티 없이 맑은 비주얼을 갈망하는 타입이시군요." },
+            { id: "nj_hr", group: "NewJeans", name: "해린", emoji: "🐰", tags: ["아기고양이", "신비함", "유니크"], scores: { luxury: 10, youth: 80, chic: 85, fancy: 40, clear: 60, cat: 100, puppy: 0 }, reason: "새침하고 앙큼한 정석 아기 고양이 눈매를 가졌습니다. 말로 설명하기 힘든 신비로운 유니크 아우라에 이끌리셨습니다." },
+            { id: "nj_dn", group: "NewJeans", name: "다니엘", emoji: "🐰", tags: ["인형비주얼", "이국적", "밝은에너지"], scores: { luxury: 45, youth: 90, chic: 10, fancy: 65, clear: 75, cat: 25, puppy: 75 }, reason: "입체적인 이목구비와 만화에서 방금 걸어 나온 듯한 화사한 요정 에너지를 추구하는 당신의 취향에 가장 근접합니다." },
+            
+            // IVE
+            { id: "iv_wy", group: "IVE", name: "장원영", emoji: "💖", tags: ["완성형센터", "화려함", "공주님"], scores: { luxury: 100, youth: 50, chic: 75, fancy: 100, clear: 10, cat: 75, puppy: 25 }, reason: "화려함과 극강의 화보력을 보여주는 모태 공주님상입니다. 시선을 잡아끄는 압도적인 존재감의 피사체를 원하는군요." },
+            { id: "iv_yj", group: "IVE", name: "안유진", emoji: "💖", tags: ["건강한아름다움", "단정함", "시원함"], scores: { luxury: 70, youth: 75, chic: 80, fancy: 60, clear: 80, cat: 20, puppy: 80 }, reason: "맑고 큰 눈망울과 시원시원한 골격에서 풍기는 단정하면서도 깊이 있는 주체성을 가진 아름다움에 매료되셨네요." },
+            { id: "iv_ls", group: "IVE", name: "이서", emoji: "💖", tags: ["맑고뚜렷함", "생기", "클래식"], scores: { luxury: 50, youth: 95, chic: 40, fancy: 45, clear: 90, cat: 35, puppy: 65 }, reason: "티 없이 맑은 고유의 생기와 뚜렷한 클래식 이목구비가 가득한 조화로움을 선호하는 당신을 위한 결과입니다." },
+
+            // fromis_9
+            { id: "f9_jh", group: "fromis_9", name: "백지헌", emoji: "🍀", tags: ["무해함", "눈웃음의정석", "힐링상"], scores: { luxury: 5, youth: 100, chic: 5, fancy: 10, clear: 100, cat: 0, puppy: 100 }, reason: "웃을 때 완전히 녹아내리는 눈웃음과 거짓 없는 맑은 에너지를 지녔습니다. 보호본능을 자극하는 무해함의 절정입니다." },
+            { id: "f9_hy", group: "fromis_9", name: "송하영", emoji: "🍀", tags: ["사랑스러움", "말랑볼살", "모태귀여움"], scores: { luxury: 15, youth: 95, chic: 10, fancy: 40, clear: 90, cat: 15, puppy: 90 }, reason: "말랑말랑하고 귀여운 볼살과 맑은 눈빛이 공존합니다. 부드럽고 따뜻하며 다정한 느낌의 모태 러블리 취향이시네요." },
+            { id: "f9_nk", group: "fromis_9", name: "이나경", emoji: "🍀", tags: ["요정의실사화", "화려함", "체리형체형"], scores: { luxury: 60, youth: 65, chic: 75, fancy: 100, clear: 35, cat: 90, puppy: 10 }, reason: "비현실적으로 작은 얼굴에 오밀조밀 입체감 있게 조각된 '요정 비주얼'입니다. 트렌디하면서도 톡톡 튀는 화사함을 사랑하는 취향입니다." },
+
+            // aespa
+            { id: "ae_kr", group: "aespa", name: "카리나", emoji: "🪐", tags: ["AI비주얼", "슬렌더여신", "도도함"], scores: { luxury: 85, youth: 10, chic: 100, fancy: 95, clear: 15, cat: 100, puppy: 0 }, reason: "현실을 뛰어넘은 차갑고 완벽한 비주얼 대칭과 슬렌더 라인을 지녔습니다. 차갑고 독보적인 냉미녀 무드에 끌리고 계십니다." },
+            { id: "ae_wt", group: "aespa", name: "윈터", emoji: "🪐", tags: ["서늘한백구", "맑고투명함", "단발장인"], scores: { luxury: 60, youth: 80, chic: 90, fancy: 75, clear: 85, cat: 40, puppy: 85 }, reason: "투명하고 뽀얀 피부 속에서 서늘하고 시크한 아우라가 은은하게 풍기는, 흔치 않은 차갑고 무해한 매치를 가졌습니다." },
+            { id: "ae_nn", group: "aespa", name: "닝닝", emoji: "🪐", tags: ["화려한핫걸", "고양이상", "이국적"], scores: { luxury: 80, youth: 40, chic: 95, fancy: 100, clear: 30, cat: 95, puppy: 5 }, reason: "눈매가 매우 깊고 화려하며, 이국적이면서도 성숙하고 입체적인 눈매가 주는 확실하고 매혹적인 미를 선호하십니다." },
+
+            // LE SSERAFIM
+            { id: "ls_kz", group: "LE SSERAFIM", name: "카즈하", emoji: "🐆", tags: ["백조의우아함", "맑은분위기", "발레선"], scores: { luxury: 95, youth: 55, chic: 75, fancy: 15, clear: 100, cat: 15, puppy: 85 }, reason: "정갈하고 담백한 동양적 선과 고급스러운 피지컬 아우라가 매력적입니다. 당신은 단순 화려함보다 은은한 고급감에 흔들립니다." },
+            { id: "ls_cw", group: "LE SSERAFIM", name: "김채원", emoji: "🐆", tags: ["트렌디한단발", "치즈고양이", "스타일리시"], scores: { luxury: 40, youth: 90, chic: 80, fancy: 75, clear: 60, cat: 80, puppy: 35 }, reason: "앙큼하고 스타일리시하며 힙한 요소를 두루 갖춘 비주얼입니다. 트렌디한 헤어와 또렷한 눈빛이 주는 매치에 특화되었습니다." },
+            { id: "ls_sk", group: "LE SSERAFIM", name: "사쿠라", emoji: "🐆", tags: ["눈이큰미인", "뚜렷한입체감", "센터포스"], scores: { luxury: 75, youth: 45, chic: 70, fancy: 95, clear: 45, cat: 75, puppy: 25 }, reason: "자기주장이 확실한 또렷한 이목구비와 눈빛이 돋보입니다. 전형적으로 완성도 높은 무대형 아이돌 페이스를 좋아하시는군요." },
+
+            // NMIXX
+            { id: "nm_sw", group: "NMIXX", name: "설윤", emoji: "🎀", tags: ["사슴상꽃미모", "요정상", "비현실적소두"], scores: { luxury: 90, youth: 85, chic: 35, fancy: 100, clear: 95, cat: 15, puppy: 85 }, reason: "인형보다 더 비현실적인 사슴 눈망울과 가녀린 목선을 추구합니다. 순수하면서도 극강으로 예쁜 전통적인 공주상 비주얼에 응답하셨습니다." },
+
+            // Red Velvet
+            { id: "rv_ir", group: "Red Velvet", name: "아이린", emoji: "🌹", tags: ["클래식비주얼", "냉미녀의정석", "대칭미"], scores: { luxury: 100, youth: 30, chic: 100, fancy: 80, clear: 95, cat: 50, puppy: 50 }, reason: "클래식 미학의 표본입니다. 시대와 유행을 초월하여 누구나 숨죽이게 만드는 대칭성과 세련되고 차가운 미의 결론입니다." },
+
+            // BLACKPINK
+            { id: "bp_jn", group: "BLACKPINK", name: "제니", emoji: "🖤", tags: ["베이비페이스", "독보적인힙함", "아기살캣상"], scores: { luxury: 90, youth: 65, chic: 95, fancy: 90, clear: 40, cat: 100, puppy: 10 }, reason: "앳된 볼살과 대조되는 매혹적이고 힙한 눈빛을 지녔습니다. 귀여우면서도 세련되고 트렌디한 힙의 극치를 지지하시는군요." },
+            { id: "bp_js", group: "BLACKPINK", name: "지수", emoji: "🖤", tags: ["정통미인", "단아함의정석", "품격"], scores: { luxury: 95, youth: 70, chic: 60, fancy: 50, clear: 100, cat: 20, puppy: 80 }, reason: "여배우상이 연상되는 단아하고 고전적이며 호불호가 전혀 갈리지 않는 편안하고 완벽한 비율의 정석 미인을 원하셨습니다." },
+
+            // TWICE
+            { id: "tw_sn", group: "TWICE", name: "사나", emoji: "🧡", tags: ["애교살", "사랑스러운여우", "비주얼퀸"], scores: { luxury: 60, youth: 95, chic: 50, fancy: 90, clear: 70, cat: 80, puppy: 45 }, reason: "앙큼하고 사랑스러운 매력이 조화를 이루는 비주얼입니다. 눈웃음과 도도한 분위기를 동시에 소유한 '러블리 캣' 타입이 시그니처입니다." },
+            { id: "tw_mn", group: "TWICE", name: "미나", emoji: "🧡", tags: ["귀족적분위기", "단아함", "눈빛서사"], scores: { luxury: 100, youth: 50, chic: 80, fancy: 40, clear: 95, cat: 30, puppy: 70 }, reason: "특유의 차분하고 고결한 아우라와 기품 넘치는 우아함에 시선이 꽂히셨네요. 슬픔과 우아함이 공존하는 고급스러운 취향입니다." },
+            { id: "tw_tz", group: "TWICE", name: "쯔위", emoji: "🧡", tags: ["조각미인", "큰눈망울", "고전적"], scores: { luxury: 90, youth: 70, chic: 65, fancy: 80, clear: 90, cat: 15, puppy: 85 }, reason: "큰 눈과 오똑한 콧대 등 흠잡을 데 없는 고전 조각 같은 안정적 균형을 선호하십니다. 압도적이고 편안한 비주얼 밸런스입니다." },
+
+            // STAYC
+            { id: "st_yn", group: "STAYC", name: "윤", emoji: "⭐", tags: ["바비인형", "풀뱅시크", "비율깡패"], scores: { luxury: 50, youth: 80, chic: 90, fancy: 95, clear: 50, cat: 70, puppy: 30 }, reason: "풀뱅 앞머리가 찰떡인 바비인형 같은 뚜렷함과 트렌디한 개성마스크를 추구합니다. 유니크하면서 팝한 비주얼에 반응하십니다." },
+
+            // ILLIT
+            { id: "il_mj", group: "ILLIT", name: "민주", emoji: "✨", tags: ["아련함", "두부상청순", "감성페이즈"], scores: { luxury: 30, youth: 95, chic: 35, fancy: 30, clear: 100, cat: 10, puppy: 90 }, reason: "금방이라도 눈물을 흘릴 듯 아련한 눈빛과 보호본능을 일으키는 맑고 깨끗한 소프트 두부 비주얼의 표본을 갈망하십니다." },
+            { id: "il_wh", group: "ILLIT", name: "원희", emoji: "✨", tags: ["말랑둥이", "동그란이목구비", "무해함"], scores: { luxury: 10, youth: 100, chic: 10, fancy: 20, clear: 95, cat: 0, puppy: 100 }, reason: "갓 태어난 아기 같은 무해하고 동그란 입체감과 밤토리 같은 생기를 귀엽게 바라보는 따뜻한 안목이 완성되었습니다." }
+        ];
+
+        // 25개 초정밀 현미경 질문 리스트
+        const questions = [
+            { text: "01. 첫인상에서 시선이 먼저 꽂히는 깊이는?", key: "focus", options: [{ text: "맑고 깨끗하게 빛나는 눈망울", score: { clear: 20, puppy: 10, youth: 10 } }, { text: "날카롭고 비밀스러운 매혹적인 시선", score: { chic: 20, cat: 15, fancy: 10 } }] },
+            { text: "02. 얼굴형의 흐름과 전체적인 골격선은?", key: "line", options: [{ text: "부드럽고 둥글둥글한 곡선형", score: { youth: 15, puppy: 15, clear: 10 } }, { text: "직선적이고 선명함이 살아있는 조각선", score: { chic: 15, luxury: 15, fancy: 10 } }] },
+            { text: "03. 당신을 설레게 하는 이미지의 원형은?", key: "image", options: [{ text: "순수하고 정갈하며 아련한 이미지", score: { clear: 25, youth: 15 } }, { text: "도도하고 화려하여 동경하게 되는 퀸카 이미지", score: { fancy: 25, luxury: 15 } }] },
+            { text: "04. 무대 위에서 시선을 끄는 스타일링은?", key: "makeup", options: [{ text: "반짝이는 글리터와 풀컬러의 화려함", score: { fancy: 20, luxury: 10 } }, { text: "원래 이목구비 결을 살린 최소한의 내추럴함", score: { clear: 20, youth: 10 } }] },
+            { text: "05. 미소지을 때 가장 귀엽거나 예뻐 보이는 순간은?", key: "lips", options: [{ text: "입동굴이 트이며 보조개가 생기는 순간", score: { youth: 15, puppy: 15 } }, { text: "입꼬리가 시크하게 한쪽만 올라가는 순간", score: { fancy: 15, cat: 15 } }] },
+            { text: "06. 헤어스타일 매칭 중 극강의 선호도는?", key: "hair", options: [{ text: "클래식하고 정갈한 긴 생머리", score: { clear: 20, youth: 10 } }, { text: "탈색모 혹은 힙하고 유니크하게 세팅된 칼단발", score: { chic: 20, fancy: 15 } }] },
+            { text: "07. 당신의 감성에 반응하는 사진의 광원 종류는?", key: "photo", options: [{ text: "따스한 햇살 아래 필름 카메라 감성의 자연광", score: { youth: 20, clear: 15 } }, { text: "조명이 정확히 설계된 스튜디오 화보의 조명광", score: { luxury: 20, fancy: 15 } }] },
+            { text: "08. 눈매의 세밀한 기울기 방향은?", key: "eyeStyle", options: [{ text: "눈꼬리가 올라간 매혹적인 고양이/여우상", score: { cat: 30, chic: 10 } }, { text: "눈꼬리가 내려간 선하고 맑은 강아지/사슴상", score: { puppy: 30, clear: 10 } }] },
+            { text: "09. 선호하는 메이크업 마무리감의 피부 표현은?", key: "glow", options: [{ text: "보송보송하고 단정한 매트 페이스", score: { chic: 15, clear: 10 } }, { text: "속광이 비치는 촉촉한 글로우 페이스", score: { luxury: 20, fancy: 15 } }] },
+            { text: "10. 이목구비가 가득 찬 밀도에 대한 선호는?", key: "faceSpace", options: [{ text: "서구적 미인처럼 얼굴 전체에 꽉 찬 이목구비", score: { fancy: 20, luxury: 15 } }, { text: "여백의 미가 주는 동양적인 담백한 밸런스", score: { clear: 20, youth: 15 } }] },
+            { text: "11. 눈빛이 발산하는 온도 감각은?", key: "stage", options: [{ text: "무대를 꿰뚫는듯한 얼음처럼 차가운 카리스마", score: { chic: 20, luxury: 10 } }, { text: "바라보는 이의 마음을 무장해제하는 따스함", score: { youth: 20, puppy: 15 } }] },
+            { text: "12. 코끝 and 콧대의 전체적인 각도는?", key: "nose", options: [{ text: "미끄럼틀을 타듯 부드럽게 감기는 곡선", score: { youth: 15, puppy: 10 } }, { text: "정밀하게 자를 댄 듯 높고 화려한 직선", score: { chic: 15, luxury: 15 } }] },
+            { text: "13. 눈동자의 대비율에서 매력을 느끼는 지점은?", key: "eyeContrast", options: [{ text: "흰자와 검은자의 대비가 또렷하고 맑은 눈", score: { clear: 15, puppy: 10 } }, { text: "신비롭고 몽환적인 눈매(혹은 약간의 삼백안)", score: { chic: 20, cat: 15 } }] },
+            { text: "14. 어떤 '귀티(Class)'가 흐르는 사람을 좋아하나요?", key: "aura", options: [{ text: "함부로 다가가기 어려운 고급스럽고 도도한 귀티", score: { luxury: 30 } }, { text: "세련되고 쿨해서 트렌디해 보이는 귀티", score: { chic: 20, fancy: 10 } }] },
+            { text: "15. 얼굴의 완벽한 대칭성에 끌리나요?", key: "symmetry", options: [{ text: "자처럼 잘 만들어진 조각 같은 완벽 대칭", score: { luxury: 15, chic: 15 } }, { text: "비대칭이 주는 편안함과 개성 있는 표정", score: { youth: 15, puppy: 10 } }] },
+            { text: "16. 볼살(볼 볼륨)에서 풍기는 가치는?", key: "cheek", options: [{ text: "말랑한 젖살이 남긴 무해하고 생기 넘치는 어린 볼살", score: { youth: 20, puppy: 15, clear: 10 } }, { text: "날렵하게 정돈된 성숙한 턱선과 매끄러운 뺨", score: { chic: 15, luxury: 20 } }] },
+            { text: "17. 이상적으로 생각하는 입술의 두께감은?", key: "lipsSize", options: [{ text: "두께감이 얇고 단정하며 단아한 정석적 입술", score: { clear: 15, luxury: 10 } }, { text: "도톰하고 입체감 있어 포인트가 되는 도톰한 입술", score: { fancy: 20, cat: 15 } }] },
+            { text: "18. 눈 아래 애교살의 강조 유무는?", key: "underEye", options: [{ text: "애교살이 두터워 사랑스러운 매력이 배가되는 얼굴", score: { youth: 15, puppy: 15 } }, { text: "애교살이 깔끔하게 정돈되어 시크하고 단정한 얼굴", score: { chic: 15, luxury: 15 } }] },
+            { text: "19. 선호하는 눈썹의 질감과 형태는?", key: "eyebrow", options: [{ text: "자연스러운 결이 다 살아있는 수수한 일자 눈썹", score: { clear: 15, youth: 10 } }, { text: "단정하고 세련되게 다듬어진 아치형 눈썹", score: { luxury: 15, chic: 15 } }] },
+            { text: "20. 이마와 헤어라인이 주는 전체적 인상은?", key: "forehead", options: [{ text: "동그랗고 봉긋한 이마라인이 드러난 시원함", score: { youth: 15, clear: 10 } }, { text: "정교하고 빈틈없이 채워진 시크하고 성숙함", score: { chic: 15, fancy: 15 } }] },
+            { text: "21. 마스크에서 풍기는 전반적인 계절의 온도차는?", key: "season", options: [{ text: "벚꽃이나 해변처럼 따사롭고 시원한 봄여름 느낌", score: { youth: 20, clear: 10 } }, { text: "낙엽이나 설원처럼 고요하고 차가운 가을겨울 느낌", score: { chic: 20, luxury: 15 } }] },
+            { text: "22. 피지컬과 비율에서 전해지는 아우라의 결은?", key: "physique", options: [{ text: "길쭉하고 슬림하여 도회적인 세련미가 넘치는 선", score: { luxury: 20, chic: 15 } }, { text: "아담하고 아기자기하여 보호 본능을 일깨우는 선", score: { youth: 20, puppy: 15 } }] },
+            { text: "23. 액세서리가 주는 가치 평가 기준은?", key: "accessory", options: [{ text: "눈부신 큐빅이나 볼드한 아이돌 포인트의 화려함", score: { fancy: 20, luxury: 10 } }, { text: "실버, 진주 등 심플하게 룩을 돋우는 은은함", score: { clear: 20, youth: 10 } }] },
+            { text: "24. 무대 위 킬링파트 한 컷을 뽑는다면?", key: "killingPart", options: [{ text: "팬서비스를 던지며 활짝 웃어주는 생기 한 컷", score: { youth: 15, puppy: 15 } }, { text: "도도하게 카메라 앵글을 압도해버리는 눈빛 한 컷", score: { chic: 20, cat: 15 } }] },
+            { text: "25. 당신의 심장이 대답하는 미의 정착지는?", key: "final", options: [{ text: "질릴 틈 없이 볼 때마다 스며드는 무해한 매력상", score: { clear: 15, youth: 15, puppy: 15 } }, { text: "보자마자 비명 지르게 만드는 압도적인 여신상", score: { luxury: 15, fancy: 15, chic: 15 } }] }
+        ];
+
+        let currentStep = 0;
+        let userScores = { luxury: 0, youth: 0, chic: 0, fancy: 0, clear: 0, cat: 0, puppy: 0 };
+
+        function startQuiz() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentStep];
+            const progress = ((currentStep + 1) / questions.length) * 100;
+
+            document.getElementById('progress-text').innerText = `DNA MAPPING STEP ${currentStep + 1}`;
+            document.getElementById('progress-percent').innerText = `${Math.round(progress)}%`;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            document.getElementById('question-text').innerText = q.text;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            q.options.forEach(opt => {
+                const wrapper = document.createElement('div');
+                wrapper.className = "group";
+                
+                const visualHint = document.createElement('div');
+                visualHint.className = "visual-frame mb-3 cursor-pointer card-transition group-hover:border-indigo-400 group-hover:shadow-xl transition-all";
+                visualHint.innerHTML = `
+                    <div class="image-hint-box">
+                        <div class="w-12 h-12 bg-indigo-50 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                            <i class="fas fa-fingerprint text-indigo-300"></i>
+                        </div>
+                        <p class="text-[10px] text-slate-400 font-black uppercase tracking-widest px-4 text-center leading-normal">[ ${opt.text} ]</p>
+                    </div>
+                `;
+                
+                const btn = document.createElement('button');
+                btn.className = "w-full p-5 bg-white border-2 border-slate-100 rounded-3xl text-center font-bold text-slate-700 card-transition group-hover:bg-indigo-50 group-hover:border-indigo-200 transition-all shadow-sm";
+                btn.innerText = opt.text;
+                
+                const selectAction = () => {
+                    for (let key in opt.score) {
+                        userScores[key] += opt.score[key];
+                    }
+                    if (currentStep < questions.length - 1) {
+                        currentStep++;
+                        renderQuestion();
+                    } else {
+                        showResult();
+                    }
+                };
+
+                visualHint.onclick = selectAction;
+                btn.onclick = selectAction;
+
+                wrapper.appendChild(visualHint);
+                wrapper.appendChild(btn);
+                container.appendChild(wrapper);
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('loading-overlay').classList.replace('hidden', 'flex');
+
+            const loadingTexts = [
+                "취향 필터 연산 중...", 
+                "24명 데이터 정밀 매칭 중...", 
+                "DNA 스캔 고유 해시 생성 중...",
+                "가장 높은 가중치 점수 도출 완료!"
+            ];
+            let tIdx = 0;
+            const tInterval = setInterval(() => {
+                tIdx = (tIdx + 1) % loadingTexts.length;
+                document.getElementById('loading-text').innerText = loadingTexts[tIdx];
+            }, 800);
+
+            setTimeout(() => {
+                clearInterval(tInterval);
+                calculateBestMatch();
+            }, 3200);
+        }
+
+        function calculateBestMatch() {
+            // 코사인 유사도를 사용해 모든 멤버의 매칭 성향 수치 계산 및 정렬
+            let userNorm = 0;
+            for (let key in userScores) {
+                userNorm += userScores[key] * userScores[key];
+            }
+            userNorm = Math.sqrt(userNorm);
+
+            let scoredIdols = idols.map(idol => {
+                let dotProduct = 0;
+                let idolNorm = 0;
+                for (let key in userScores) {
+                    let uVal = userScores[key];
+                    let iVal = idol.scores[key] || 0;
+                    dotProduct += uVal * iVal;
+                    idolNorm += iVal * iVal;
+                }
+                idolNorm = Math.sqrt(idolNorm);
+
+                let similarity = 0;
+                if (userNorm > 0 && idolNorm > 0) {
+                    similarity = dotProduct / (userNorm * idolNorm);
+                }
+                return { idol, similarity };
+            });
+
+            // 내림차순 정렬
+            scoredIdols.sort((a, b) => b.similarity - a.similarity);
+
+            let bestMatch = scoredIdols[0].idol;
+            // 2, 3, 4위를 차순위 유사 아이돌 멤버로 선정
+            let similarMatches = scoredIdols.slice(1, 4).map(item => item.idol);
+
+            // 스탯 표시용 정규화
+            let maxScore = Math.max(...Object.values(userScores));
+            let normalizedUser = {};
+            for (let key in userScores) {
+                normalizedUser[key] = maxScore > 0 ? (userScores[key] / maxScore) * 100 : 0;
+            }
+
+            displayResult(bestMatch, normalizedUser, similarMatches);
+        }
+
+        function displayResult(idol, userStats, similarMatches) {
+            document.getElementById('loading-overlay').classList.replace('flex', 'hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('result-tag-badge').innerText = `@${idol.group}`;
+            document.getElementById('result-member-pick').innerText = idol.name;
+            document.getElementById('result-member-reason').innerText = idol.reason;
+            document.getElementById('image-placeholder-text').innerText = `${idol.group} ${idol.name}의 독보적인 비주얼 모먼트`;
+
+            // 태그 출력
+            const tagContainer = document.getElementById('result-tags');
+            tagContainer.innerHTML = '';
+            idol.tags.forEach(tag => {
+                const span = document.createElement('span');
+                span.className = "px-4 py-1.5 bg-white/10 text-white border border-white/20 rounded-full text-[10px] font-black uppercase";
+                span.innerText = `#${tag}`;
+                tagContainer.appendChild(span);
+            });
+
+            // 스탯 그래프 출력
+            const statContainer = document.getElementById('stat-container');
+            statContainer.innerHTML = '';
+            const labels = { luxury: "우아/럭셔리", youth: "청량/하이틴", chic: "도시적/시크", fancy: "화려/아이돌", clear: "투명/순수", cat: "도도한 고양이", puppy: "무해한 강아지" };
+            
+            Object.entries(userStats).sort((a,b) => b[1] - a[1]).forEach(([key, val]) => {
+                const row = document.createElement('div');
+                row.innerHTML = `
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-[10px] font-black text-slate-500 uppercase">${labels[key]}</span>
+                        <span class="text-[10px] font-mono text-indigo-500">${Math.round(val)}%</span>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-fill gradient-bg" style="width: 0%"></div>
+                    </div>
+                `;
+                statContainer.appendChild(row);
+                setTimeout(() => {
+                    row.querySelector('.stat-fill').style.width = `${val}%`;
+                }, 100);
+            });
+
+            // 차순위 유사 아이돌 3인 출력
+            const similarContainer = document.getElementById('similar-idols-container');
+            similarContainer.innerHTML = '';
+            similarMatches.forEach(simIdol => {
+                const div = document.createElement('div');
+                div.className = "flex items-center p-4 bg-slate-50 rounded-2xl hover:bg-indigo-50/50 transition-colors border border-slate-100 shadow-sm";
+                div.innerHTML = `
+                    <div class="w-12 h-12 bg-white rounded-full border border-slate-150 flex items-center justify-center text-2xl mr-4 shadow-sm">
+                        ${simIdol.emoji}
+                    </div>
+                    <div class="flex-grow text-left">
+                        <p class="text-[10px] text-indigo-500 font-bold uppercase tracking-tight">@${simIdol.group}</p>
+                        <p class="text-base font-black text-slate-800 leading-tight">${simIdol.name}</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] bg-pink-100 text-pink-600 px-3 py-1 rounded-full font-extrabold border border-pink-200">#${simIdol.tags[0]}</span>
+                    </div>
+                `;
+                similarContainer.appendChild(div);
+            });
+
+            // 아이콘 설정
+            const icon = document.getElementById('result-icon');
+            const catLover = ["카리나", "해린", "이나경", "제니", "사나", "김채원", "닝닝"];
+            const dogLover = ["민지", "안유진", "백지헌", "송하영", "윈터", "민주", "원희", "지수", "이서"];
+            
+            if (catLover.includes(idol.name)) {
+                icon.className = "fas fa-cat text-5xl text-indigo-400";
+            } else if (dogLover.includes(idol.name)) {
+                icon.className = "fas fa-dog text-5xl text-indigo-400";
+            } else {
+                icon.className = "fas fa-crown text-5xl text-indigo-400";
+            }
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetQuiz() {
+            currentStep = 0;
+            userScores = { luxury: 0, youth: 0, chic: 0, fancy: 0, clear: 0, cat: 0, puppy: 0 };
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+
+        function shareResult() {
+            const member = document.getElementById('result-member-pick').innerText;
+            const text = `내 25문항 정밀 비주얼 분석 결과: [${member}]! 내 최애 멤버 확인하기 👉`;
+            const tempInput = document.createElement('input');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            const btn = event.target;
+            btn.innerText = "COPIED!";
+            setTimeout(() => btn.innerText = "Save Result", 2000);
+        }
+    </script>
+</body>
+</html>
